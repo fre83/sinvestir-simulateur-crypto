@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tokens relevés sur simulateurs.sinvestir.fr (triplets RGB pour les modificateurs
+   d'opacité Tailwind, ex. bg-surface/60). */
+:root {
+  --color-surface: 8 12 22;
+  --color-surface-soft: 15 23 42;
+  --color-surface-elevated: 0 23 63;
+  --color-text: 255 255 255;
+  --color-text-muted: 156 163 175;
+  --color-ring: 16 152 247;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-jakarta), var(--font-lexend), sans-serif;
+}
+
+/* Au tap sur mobile, le navigateur dessinait un cadre blanc autour du graphe (contour
+   de focus + surlignage de tap, amplifiés par color-scheme:dark). On retire tout contour
+   de focus sur le graphe recharts et ses descendants, ainsi que le tap-highlight webkit.
+   La légende (hors .recharts-wrapper) conserve ses anneaux de focus. */
+.recharts-wrapper,
+.recharts-surface {
+  -webkit-tap-highlight-color: transparent;
+}
+.recharts-wrapper:focus,
+.recharts-wrapper :focus,
+.recharts-wrapper :focus-visible,
+.recharts-surface:focus,
+.recharts-surface :focus {
+  outline: none !important;
+}
+
+/* Respecte la préférence système de mouvement réduit. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
