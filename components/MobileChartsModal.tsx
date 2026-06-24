@@ -49,7 +49,7 @@ export function MobileChartsModal({
       </div>
 
       <div className="flex-1 overflow-y-auto p-4">
-        <PortfolioChart result={result} compact initialHidden={["investi", "acquis", "prix"]} />
+        <PortfolioChart result={result} compact initialHidden={["investi"]} />
       </div>
     </div>
   );

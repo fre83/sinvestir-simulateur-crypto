@@ -21,9 +21,9 @@ const GOLD = "rgb(250,204,21)";
 const PURPLE = "#a78bfa";
 const GREEN = "#34d399";
 const RED = "#fb7185";
-const PRICE = "#7dd3fc"; // bleu acier doux : série de contexte, ne vole pas la vedette
+const PRICE = "#94a3b8"; // gris ardoise neutre : libellé du prix unitaire dans le tooltip
 
-export type SeriesKey = "valeur" | "investi" | "gain" | "acquis" | "prix";
+export type SeriesKey = "valeur" | "investi" | "gain";
 
 // Graphe unifié du portefeuille. Toutes les séries dérivent des points déjà calculés
 // (value, invested, units, price). La légende est cliquable pour masquer/afficher
@@ -33,7 +33,7 @@ export type SeriesKey = "valeur" | "investi" | "gain" | "acquis" | "prix";
 export function PortfolioChart({
   result,
   compact = false,
-  initialHidden = ["acquis", "prix"],
+  initialHidden = [],
 }: {
   result: SimulationResult;
   compact?: boolean;
@@ -73,17 +73,10 @@ export function PortfolioChart({
   const endMs = data.length ? data[data.length - 1].t : 0;
   const { ticks: xTicks, yearly } = buildDateTicks(startMs, endMs, compact ? 4 : 7);
 
-  // Prix sur son PROPRE axe à droite (échelle dédiée) pour ne pas écraser le
-  // portefeuille : l'axe gauche se cale automatiquement sur Valeur/Investi/Gain,
-  // l'axe droit sur le cours de l'actif (0 → max prix). Tout en euros réels.
-  const priceTop = Math.max(1, ...data.map((d) => d.price)) * 1.04;
-
   const items: { key: SeriesKey; label: string; color: string }[] = [
     { key: "valeur", label: "Valeur", color },
     { key: "investi", label: "Investi", color: PURPLE },
     { key: "gain", label: "Gain/Perte", color: GREEN },
-    { key: "acquis", label: "Acquis", color: GOLD },
-    { key: "prix", label: "Prix", color: PRICE },
   ];
 
   return (
@@ -127,36 +120,6 @@ export function PortfolioChart({
               yAxisId="money"
               tickFormatter={(v) => compactCurrency(v, currency)}
               tick={{ fill: "rgb(156,163,175)", fontSize: 11 }}
-              width={52}
-              axisLine={false}
-              tickLine={false}
-            />
-            {/* Acquis (unités) : axe toujours masqué (échelle 0,12 ฿ sans rapport avec
-                les €). La ligne garde son échelle, la valeur reste dans le tooltip. */}
-            <YAxis
-              yAxisId="units"
-              orientation="right"
-              hide
-              tickFormatter={(v) => formatUnits(v)}
-              width={0}
-            />
-            {/* Prix : axe de droite en euros, ÉCHELLE PROPRE (0 → max prix), indépendante
-                de l'axe gauche. Couleur dédiée (graduations + titre) pour la relier à
-                la courbe Prix. Masqué sur mobile et quand Prix est désactivé. */}
-            <YAxis
-              yAxisId="price"
-              orientation="right"
-              domain={[0, priceTop]}
-              hide={compact || !shown("prix")}
-              tickFormatter={(v) => compactCurrency(v, currency)}
-              tick={{ fill: PRICE, fontSize: 11 }}
-              label={{
-                value: "Prix",
-                angle: -90,
-                position: "insideRight",
-                fill: PRICE,
-                fontSize: 11,
-              }}
               width={52}
               axisLine={false}
               tickLine={false}
@@ -238,31 +201,6 @@ export function PortfolioChart({
                 isAnimationActive={false}
               />
             )}
-            {shown("acquis") && (
-              <Line
-                yAxisId="units"
-                type="monotone"
-                dataKey="units"
-                name="Acquis"
-                stroke={GOLD}
-                strokeWidth={1.5}
-                dot={false}
-                isAnimationActive={false}
-              />
-            )}
-            {shown("prix") && (
-              <Line
-                yAxisId="price"
-                type="monotone"
-                dataKey="price"
-                name="Prix"
-                stroke={PRICE}
-                strokeWidth={1.5}
-                dot={false}
-                isAnimationActive={false}
-              />
-            )}
-
             {!compact && (
               <Brush
                 dataKey="date"
@@ -403,17 +341,20 @@ function ChartTooltip({
       )}
       {shown("gain") && (
         <div style={{ color: positive ? GREEN : RED }}>
-          {formatCurrency(gain, currency)} ({formatPercent(pct)})
+          {positive ? "Gain" : "Perte"} : {formatCurrency(gain, currency)} ({formatPercent(pct)})
         </div>
       )}
-      {shown("acquis") && (
+      {/* Bloc séparé hors échelle € de l'axe : la quantité de crypto détenue
+          (ex. « 0,068156 BTC ») et le prix unitaire de l'actif à cette date,
+          formaté comme un montant en euros par unité (ex. « Cours BTC : 96 800 € »). */}
+      <div className="mt-1.5 space-y-0.5 border-t border-white/10 pt-1.5">
         <div style={{ color: GOLD }}>
           Acquis : {formatUnits(p.units)} {symbol}
         </div>
-      )}
-      {shown("prix") && (
-        <div style={{ color: PRICE }}>Prix : {formatCurrency(p.price, currency)}</div>
-      )}
+        <div style={{ color: PRICE }}>
+          Cours {symbol} : {formatCurrency(p.price, currency)}
+        </div>
+      </div>
     </div>
   );
 }

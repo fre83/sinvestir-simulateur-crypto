@@ -39,7 +39,9 @@ Deux routes sont exposées :
 
 **Tailwind version 3 plutôt que 4.** Tailwind 4 existe mais change le modèle de configuration (config en CSS, plus de fichier de config TypeScript). Migrer une base qui fonctionne juste pour la version majeure serait du risque sans bénéfice ici : la ligne 3 reste à jour et supportée. La migration vers la 4 reste possible plus tard.
 
-**Un graphe unique à séries activables, plutôt que deux.** Le simulateur d'origine présente deux graphes séparés (Historique, et Gains et Pertes). J'ai choisi de les réunir en un seul graphe dont chaque série s'active ou se masque depuis la légende : valeur du portefeuille, investi cumulé, gain ou perte (aire verte au-dessus de l'investi, rouge en dessous), unités accumulées, et cours de l'actif. Les deux graphes d'origine partageaient les mêmes données ; une légende cliquable donne la même information de façon plus compacte, plus lisible sur mobile, et plus simple à maintenir (un seul composant). C'est un écart assumé par rapport à l'existant, motivé par l'ergonomie et la simplicité, et réversible si vous préférez coller au format actuel.
+**Un graphe unique, plutôt que deux.** Le simulateur d'origine présente deux graphes séparés (Historique, puis Gains et Pertes). Je les ai réunis en un seul graphe à axe unique en euros, où chaque série s'active ou se masque depuis la légende : la valeur du portefeuille, l'investi cumulé, et le gain ou la perte (aire verte au-dessus de l'investi, rouge en dessous). Les deux graphes d'origine partageaient les mêmes données ; une légende cliquable donne la même information de façon plus compacte, plus lisible sur mobile, et plus simple à maintenir (un seul composant). C'est un écart assumé par rapport à l'existant, motivé par l'ergonomie, et réversible si vous préférez coller au format actuel.
+
+**Le cours et les unités vivent dans l'infobulle, pas sur le graphe.** Une première version traçait aussi le cours de l'actif et la quantité d'unités accumulées. Les deux ont été retirés du tracé pour une raison mathématique, pas esthétique. La quantité détenue multipliée par le cours du jour égale, par construction, la valeur du portefeuille : la courbe des unités et celle du cours redessinent donc une forme déjà portée par la valeur, sans rien apprendre de neuf. En prime, une quantité en BTC (de l'ordre de 0,07) n'a aucun sens sur un axe en euros, elle s'écrase à zéro ; et le cours réclamait un second axe qui, partant de zéro et changeant d'échelle à chaque actif, balayait tout le graphe et écrasait la lisibilité des autres séries. En les sortant du tracé, on retrouve un seul axe en euros où valeur, investi et gain ou perte sont enfin directement comparables. Le cours du jour et la quantité acquise restent affichés dans l'infobulle au survol, là où ils ont la bonne forme : un chiffre, pas une courbe.
 
 ## Stratégie de données
 
@@ -78,11 +80,11 @@ Achat unique : les unités valent le montant divisé par le prix au début, et l
 
 DCA : à chaque date d'intervalle, on ajoute aux unités le montant divisé par le prix du jour ; l'investi total vaut le montant multiplié par le nombre de versements.
 
-Sorties : total investi, valeur finale, plus ou moins-value en devise et en pourcentage, et un graphe unique. Ce graphe réunit plusieurs séries que l'on active ou masque au choix : la valeur du portefeuille, l'investi cumulé, le gain ou la perte (aire verte au-dessus de l'investi, rouge en dessous), les unités accumulées, et le cours de l'actif. Voir les partis pris pour le détail de ce choix.
+Sorties : total investi, valeur finale, plus ou moins-value en devise et en pourcentage, et un graphe unique à axe en euros. Ce graphe réunit trois séries que l'on active ou masque au choix : la valeur du portefeuille, l'investi cumulé, et le gain ou la perte (aire verte au-dessus de l'investi, rouge en dessous). Le cours de l'actif et la quantité acquise ne sont pas tracés : ils apparaissent dans l'infobulle au survol. Voir les partis pris pour le détail de ce choix.
 
 ## Comportement responsive
 
-Sur grand écran, le formulaire est à gauche et le graphe à droite, avec la légende complète et un curseur de zoom. Sur mobile, le même graphe s'affiche avec moins de séries actives par défaut pour rester lisible, et le curseur de zoom est retiré. Le basculement se fait en CSS, donc sans écart de rendu entre le serveur et le navigateur.
+Sur grand écran, le formulaire est à gauche et le graphe à droite, avec la légende complète et un curseur de zoom. Sur mobile, le même graphe s'affiche avec une légende plus compacte pour rester lisible, et le curseur de zoom est retiré. Le basculement se fait en CSS, donc sans écart de rendu entre le serveur et le navigateur.
 
 ## Limites assumées (périmètre volontairement court)
 
@@ -90,13 +92,13 @@ Cinq actifs, données embarquées plutôt qu'en direct (choix volontaire, voir l
 
 ## Suggestions d'amélioration
 
-Couche assistant IA : une saisie en langage naturel (« 200 € par mois sur le Bitcoin depuis 2020 ») qui parse la phrase et pré-remplit les paramètres, puis une lecture des résultats en français clair générée par Claude. Le simulateur devient conversationnel et pédagogique — c'est l'extension la plus directe vers la mission agents IA.
+Couche assistant IA : une saisie en langage naturel (« 200 € par mois sur le Bitcoin depuis 2020 ») qui parse la phrase et préremplit les paramètres, puis une lecture des résultats en français clair générée par Claude. Le simulateur devient conversationnel et pédagogique. C'est l'extension la plus directe vers la mission agents IA.
 
 Capture de lead en fin de simulation : le scénario et un email partent vers HubSpot via n8n, avec scoring et segmentation automatiques. Le simulateur cesse d'être un outil isolé et alimente le CRM, donc le pipeline du cabinet.
 
-Moteur mutualisé : le cœur du dossier `lib` et une couche de données Supabase partagée pourraient servir toute la suite (intérêts composés, crédit immobilier, etc.) au lieu d'outils en silo. Un moteur, des données, plusieurs front-ends.
+Moteur mutualisé : le cœur du dossier `lib` et une couche de données Supabase partagée pourraient servir toute la suite (intérêts composés, crédit immobilier, etc.) au lieu d'outils en silo. Un moteur, des données, plusieurs interfaces.
 
-Devises étendues : Frankfurter expose plus de trente devises de la BCE ; l'architecture actuelle permet d'ajouter la livre, le franc suisse, etc. sans toucher au moteur de calcul — seule la couche de change bouge.
+Devises étendues : Frankfurter expose plus de trente devises de la BCE ; l'architecture actuelle permet d'ajouter la livre, le franc suisse, etc. sans toucher au moteur de calcul, seule la couche de change bouge.
 
 ## Structure du projet
 
